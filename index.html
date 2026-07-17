@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>GS GOAL Risk Keeper — Long-Dated Calls Recap & Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans',sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 .mono{font-family:'IBM Plex Mono',monospace}
-.wrap{max-width:1180px;margin:0 auto;padding:0 28px 90px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px 90px;padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
 
 /* header */
 header{border-bottom:1px solid var(--line);padding:42px 0 30px;margin-bottom:44px}
@@ -44,6 +44,7 @@ p.lead{color:var(--dim);max-width:840px;margin-bottom:22px}
 .grid{display:grid;gap:14px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g-decomp{grid-template-columns:1.25fr 1fr}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;box-shadow:0 1px 3px rgba(31,36,42,.05)}
 .chartbox{box-shadow:0 1px 3px rgba(31,36,42,.05)}
 .card h4{font-size:15px;font-weight:600;margin-bottom:8px}
@@ -75,13 +76,76 @@ tr.bench td{color:var(--blue)}
 td.pos{color:var(--green)}td.neg{color:var(--red)}
 .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;position:relative}
 .chartbox h4{font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;margin-bottom:12px;text-transform:uppercase}
+canvas{max-width:100%}
 .note{font-size:12px;color:var(--faint);margin-top:12px;font-family:'IBM Plex Mono',monospace}
 .stat-row{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
 .stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 18px;min-width:140px}
 .stat .l{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .stat .v{font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:600;margin-top:3px}
 footer{border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:12px;font-family:'IBM Plex Mono',monospace;line-height:1.7}
-@media(max-width:720px){h1{font-size:26px}.wrap{padding:0 16px 60px}}
+/* ---------- responsive ---------- */
+
+/* iPad mini landscape (1024) and narrower */
+@media(max-width:1080px){
+  .wrap{padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right))}
+  h1{font-size:31px}
+  section{margin-bottom:56px}
+}
+
+/* iPad mini portrait (768) — decomposition chart + commentary stack */
+@media(max-width:900px){
+  .g-decomp{grid-template-columns:1fr}
+  header{padding:34px 0 26px;margin-bottom:36px}
+  h1{font-size:29px}
+  .meta{gap:16px 22px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+}
+
+/* iPhone 16 Pro Max (440) and any phone */
+@media(max-width:700px){
+  body{font-size:14.5px}
+  .wrap{padding-bottom:60px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  header{padding:28px 0 22px;margin-bottom:30px}
+  h1{font-size:25px;line-height:1.25}
+  .sub{font-size:14.5px}
+  .meta{flex-direction:column;gap:6px;margin-top:18px}
+  section{margin-bottom:44px}
+  h3{font-size:19px}
+  .grid,.g2,.g3,.g-decomp{grid-template-columns:1fr}
+  .card{padding:16px 17px}
+
+  /* controls: one row per control, full-width hit areas */
+  .controls{flex-direction:column;align-items:stretch;gap:16px;padding:16px}
+  .seg{width:100%}
+  .seg button{flex:1;padding:11px 6px;min-height:44px}
+  input[type=range]{width:100%;height:22px;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{margin-top:-7px;width:22px;height:22px}
+  .ctrl{width:100%;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 10px}
+  .ctrl label{grid-column:1;grid-row:1;margin-bottom:0}
+  .val{grid-column:2;grid-row:1;margin-left:0;text-align:right}
+  .seg,input[type=range]{grid-column:1/-1;grid-row:2}
+
+  /* table: horizontal scroll with the strategy name pinned */
+  .tscroll{padding:14px 0}
+  .tscroll table{font-size:11.5px}
+  .tscroll th,.tscroll td{padding:9px 10px;white-space:nowrap}
+  .tscroll th:first-child,.tscroll td:first-child{position:sticky;left:0;z-index:1;background:var(--panel);border-right:1px solid var(--line);white-space:normal;max-width:132px;line-height:1.35}
+  .tscroll tr.hl td:first-child{background:#f8f2e8}
+
+  .stat-row{gap:10px}
+  .stat{flex:1 1 45%;min-width:0;padding:10px 12px}
+  .stat .v{font-size:18px}
+  .chartbox{padding:16px 14px}
+  .note{font-size:11.5px}
+}
+
+/* iPhone landscape — claw back vertical space */
+@media(max-height:500px) and (orientation:landscape){
+  header{padding:20px 0 16px;margin-bottom:24px}
+  h1{font-size:24px}
+  section{margin-bottom:38px}
+}
 </style>
 </head>
 <body>
@@ -127,7 +191,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font
       </div>
     </div>
   </div>
-  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+  <div class="grid g-decomp">
     <div class="chartbox"><h4 id="decompTitle">Contribution profile — 2y 25Δ (stylised)</h4><canvas id="decompChart" height="230"></canvas>
       <div class="note">Stylised magnitudes consistent with the report's description — indicative only, not the exhibit's exact values.</div>
     </div>
@@ -140,7 +204,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font
   <h2>03 · Strategy lab</h2>
   <h3>Expiry × strike × roll — the appendix backtests</h3>
   <p class="lead">Hard numbers from Exhibit 70 (all strategies sized to a 100% starting delta at roll, options + T-bills, 1996–2026). Select a strategy to compare against the S&P 500 and the GS preferred implementations.</p>
-  <div style="overflow-x:auto" class="chartbox">
+  <div class="chartbox tscroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
   <table id="labTable">
     <thead><tr><th>Strategy</th><th>Mult</th><th>Δ avg</th><th>Total ret</th><th>Excess</th><th>Vol</th><th>Max DD</th><th>5% CVaR 6m</th><th>95% CVaR 6m</th></tr></thead>
     <tbody></tbody>
