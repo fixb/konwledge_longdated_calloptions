@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GS GOAL Risk Keeper — Long-Dated Calls Recap & Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#fbfaf7;
+  --panel:#ffffff;
+  --panel2:#f4f1ea;
+  --line:#e3ded2;
+  --txt:#1f242a;
+  --dim:#5c6672;
+  --faint:#8a93a0;
+  --amber:#b57917;
+  --amber-soft:rgba(181,121,23,.10);
+  --green:#1e8e5a;
+  --red:#c93c34;
+  --blue:#2f6fce;
+  --purple:#7a4fd0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans',sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px 90px}
+
+/* header */
+header{border-bottom:1px solid var(--line);padding:42px 0 30px;margin-bottom:44px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:14px}
+h1{font-size:34px;font-weight:600;letter-spacing:-.01em;line-height:1.18;max-width:820px}
+.sub{color:var(--dim);margin-top:14px;max-width:780px;font-size:15.5px}
+.meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--faint)}
+.meta b{color:var(--dim);font-weight:500}
+
+/* sections */
+section{margin-bottom:64px}
+h2{font-size:13px;font-family:'IBM Plex Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+h3{font-size:21px;font-weight:600;margin-bottom:16px;letter-spacing:-.005em}
+p.lead{color:var(--dim);max-width:840px;margin-bottom:22px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;box-shadow:0 1px 3px rgba(31,36,42,.05)}
+.chartbox{box-shadow:0 1px 3px rgba(31,36,42,.05)}
+.card h4{font-size:15px;font-weight:600;margin-bottom:8px}
+.card p{color:var(--dim);font-size:13.5px}
+.card .kpi{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;color:var(--amber);margin:2px 0 4px}
+.tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);background:var(--amber-soft);border:1px solid rgba(232,163,61,.25);border-radius:4px;padding:2px 8px;margin-bottom:10px}
+.tag.g{color:var(--green);background:rgba(76,195,138,.1);border-color:rgba(76,195,138,.25)}
+.tag.b{color:var(--blue);background:rgba(88,166,255,.1);border-color:rgba(88,166,255,.25)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin-bottom:16px}
+.ctrl label{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{background:transparent;border:none;color:var(--dim);font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:8px 14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:var(--amber-soft);color:var(--amber);font-weight:600}
+.seg button:hover:not(.on){color:var(--txt)}
+input[type=range]{-webkit-appearance:none;width:210px;height:4px;border-radius:2px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--amber);cursor:pointer;border:2px solid var(--bg)}
+.val{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--amber);margin-left:10px;font-weight:600}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:500;text-align:right;padding:9px 12px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid rgba(35,44,53,.55);text-align:right;color:var(--dim)}
+tr.hl td{color:var(--txt);background:var(--amber-soft)}
+tr.bench td{color:var(--blue)}
+td.pos{color:var(--green)}td.neg{color:var(--red)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;position:relative}
+.chartbox h4{font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.06em;margin-bottom:12px;text-transform:uppercase}
+.note{font-size:12px;color:var(--faint);margin-top:12px;font-family:'IBM Plex Mono',monospace}
+.stat-row{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 18px;min-width:140px}
+.stat .l{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.stat .v{font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:600;margin-top:3px}
+footer{border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:12px;font-family:'IBM Plex Mono',monospace;line-height:1.7}
+@media(max-width:720px){h1{font-size:26px}.wrap{padding:0 16px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">GS Portfolio Strategy · GOAL Risk Keeper · 16 Jul 2026 — Desk Recap</div>
+  <h1>Staying invested with long-dated calls: replacing equity beta with 2-year optionality + IG carry</h1>
+  <p class="sub">Condensed recap of the analytical section (pp. 1–9) of Goldman's note, plus an interactive lab rebuilding the sizing, expiry/strike and scenario simulations. All figures sourced from the report's appendix tables; the scenario engine is a Black-Scholes approximation, not GS's backtest.</p>
+  <div class="meta">
+    <span><b>Authors</b> Ferrario, Mueller-Glissmann, Giglio, Ferrannini, Porfidia, Oppenheimer</span>
+    <span><b>Sample</b> S&P 500, 1996–2026</span>
+    <span><b>Recap</b> BG internal — Fix</span>
+  </div>
+</header>
+
+<!-- ============ 1. THESIS ============ -->
+<section>
+  <h2>01 · Thesis</h2>
+  <h3>Why swap equities for long-dated calls now</h3>
+  <p class="lead">After a strong rally with elevated Tech concentration, allocators face a classic late-cycle dilemma: upside participation still matters, but drawdown risk is rising. GS's answer is to replace outright equity with 2-year S&P 500 call options and redeploy the freed-up capital into short-duration IG credit rather than T-bills — a structure the authors explicitly compare to convertible bonds.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag">Convexity</span><h4>Asymmetry on demand</h4><p>A 4x position in 2y 25-delta calls (≈100 starting delta) has historically beaten outright equity in both late-cycle rallies and bear markets. Sizing flexes the profile: 3.2x for protection, 6.9x for upside convexity.</p></div>
+    <div class="card"><span class="tag g">Carry</span><h4>Cheaper time decay</h4><p>Longer expiries decay far more slowly than short-dated calls and benefit more from sustained rallies, especially in spot-up / vol-up regimes typical of late cycle.</p></div>
+    <div class="card"><span class="tag b">Capital efficiency</span><h4>+1.4% p.a. from the cash leg</h4><p>Embedded leverage frees capital. Swapping the T-bill leg for 1–3y IG credit would have added ~1.4% p.a. since 1996 — this is what makes the package convertible-like.</p></div>
+  </div>
+</section>
+
+<!-- ============ 2. DECOMPOSITION ============ -->
+<section>
+  <h2>02 · Return anatomy</h2>
+  <h3>Five drivers of long-dated call performance</h3>
+  <p class="lead">GS decomposes the strategy's P&L into five components. Their relative weight shifts with expiry and moneyness — the chart below is a stylised reading of Exhibit 2 (contribution to average y/y returns since 1996). Toggle expiry to see why 2-year 25-delta emerges as the sweet spot.</p>
+  <div class="controls">
+    <div class="ctrl"><label>Time to expiry</label>
+      <div class="seg" id="segExp">
+        <button data-e="3m">3m</button><button data-e="1y">1y</button><button data-e="2y" class="on">2y</button><button data-e="3y">3y</button><button data-e="5y">5y</button>
+      </div>
+    </div>
+    <div class="ctrl"><label>Moneyness</label>
+      <div class="seg" id="segMon">
+        <button data-m="50" >50Δ</button><button data-m="25" class="on">25Δ</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div class="chartbox"><h4 id="decompTitle">Contribution profile — 2y 25Δ (stylised)</h4><canvas id="decompChart" height="230"></canvas>
+      <div class="note">Stylised magnitudes consistent with the report's description — indicative only, not the exhibit's exact values.</div>
+    </div>
+    <div class="card" id="decompText"></div>
+  </div>
+</section>
+
+<!-- ============ 3. STRATEGY LAB ============ -->
+<section>
+  <h2>03 · Strategy lab</h2>
+  <h3>Expiry × strike × roll — the appendix backtests</h3>
+  <p class="lead">Hard numbers from Exhibit 70 (all strategies sized to a 100% starting delta at roll, options + T-bills, 1996–2026). Select a strategy to compare against the S&P 500 and the GS preferred implementations.</p>
+  <div style="overflow-x:auto" class="chartbox">
+  <table id="labTable">
+    <thead><tr><th>Strategy</th><th>Mult</th><th>Δ avg</th><th>Total ret</th><th>Excess</th><th>Vol</th><th>Max DD</th><th>5% CVaR 6m</th><th>95% CVaR 6m</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="chartbox"><h4>Return vs volatility</h4><canvas id="scatterChart" height="240"></canvas></div>
+    <div class="chartbox"><h4>Selected vs S&P 500</h4><canvas id="barChart" height="240"></canvas></div>
+  </div>
+  <div class="note">Reading: the 2y and 3y 25Δ buckets dominate — most of the path-delta and vega convexity, materially shallower max drawdowns than the index (−37/−41% vs −55%), for slightly higher vol. Short-dated (3m) implementations destroy value through negative carry. GS's preferred setup: <span style="color:var(--amber)">2y 25Δ, rolled 1 year before expiry</span>, optionally increasing the option count at each roll.</div>
+</section>
+
+<!-- ============ 4. SIZING ============ -->
+<section>
+  <h2>04 · Sizing</h2>
+  <h3>One structure, three risk profiles</h3>
+  <p class="lead">Because the payoff is convex, the option multiplier is the tuning knob. GS highlights three calibrations of the same 2y 25-delta call programme (rolled after 1 year, + T-bills):</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag g">3.2x · Defensive</span><div class="kpi">≈80Δ</div><p>Delta at roll ~80%. Matches the S&P's average top-5% gains with materially less downside risk. For allocators prioritising drawdown mitigation.</p></div>
+    <div class="card"><span class="tag">4.0x · Neutral</span><div class="kpi">100Δ</div><p>Starting delta of 100% — the like-for-like equity replacement. Historically outperformed outright equity in both late-cycle rallies and bear markets.</p></div>
+    <div class="card"><span class="tag b">6.9x · Convex</span><div class="kpi">≈170Δ</div><p>Delta at roll ~170%, average delta ~280%. Similar downside risk to the index but a far larger right tail. The implementation GS uses for late-cycle rally capture.</p></div>
+  </div>
+  <div class="note" style="margin-top:10px">Caveat from the note: convexity builds with horizon — long-dated calls protect well in long, deep bear markets but offer less of a buffer in short or shallow sell-offs.</div>
+</section>
+
+<!-- ============ 5. SCENARIO SIMULATOR ============ -->
+<section>
+  <h2>05 · Scenario simulator</h2>
+  <h3>P&L at the 1-year roll date — Black-Scholes approximation</h3>
+  <p class="lead">Rebuild of the strategy's payoff: buy N × 2-year 25-delta calls on 100 of capital, park the rest in cash, mark the book after 1 year. Move spot, implied vol and the multiplier to see the convexity and the vega kicker GS describes. Indicative pricing model — not the GS backtest.</p>
+  <div class="controls">
+    <div class="ctrl"><label>Multiplier (options)</label><input type="range" id="sMult" min="2" max="8" step="0.1" value="4"><span class="val" id="vMult">4.0x</span></div>
+    <div class="ctrl"><label>Starting implied vol</label><input type="range" id="sVol" min="12" max="35" step="0.5" value="20"><span class="val" id="vVol">20%</span></div>
+    <div class="ctrl"><label>S&P 500 1y price return</label><input type="range" id="sRet" min="-40" max="40" step="1" value="12"><span class="val" id="vRet">+12%</span></div>
+    <div class="ctrl"><label>Implied vol change (pts)</label><input type="range" id="sDV" min="-8" max="8" step="0.5" value="2"><span class="val" id="vDV">+2.0</span></div>
+  </div>
+  <div class="stat-row" id="simStats"></div>
+  <div class="chartbox"><h4>1-year P&L profile — strategy vs outright S&P 500</h4><canvas id="simChart" height="270"></canvas>
+    <div class="note">Assumptions: r = 4.0%, dividend yield = 1.2% (the market-implied level flagged in the note), strike solved for a 25Δ 2y call, option repriced with 1y remaining at the shifted vol. Cash leg earns r; add ~1.4% p.a. if swapped into 1–3y IG.</div>
+  </div>
+</section>
+
+<!-- ============ 6. ROLL MECHANICS ============ -->
+<section>
+  <h2>06 · Roll mechanics</h2>
+  <h3>When you roll matters as much as what you buy</h3>
+  <div class="grid g2">
+    <div class="card"><h4>Path dependency is real</h4><p>Across 24 otherwise-identical strategies differing only in roll month, annualised returns spread by ~7pp. GS's fix: a <b style="color:var(--txt)">gradual roll</b> — stagger expiries across N monthly sleeves and equal-weight them, smoothing the dependence on any single roll date.</p></div>
+    <div class="card"><h4>Roll early, buy more</h4><p>Rolling 2y calls with 1 year still left improves option carry by ~1.6pp y/y (you never hold the fast-decay zone) but caps how far delta can drift, so it lags into market peaks. The compromise GS prefers: roll 1y before expiry <b style="color:var(--txt)">and increase the number of options at each roll</b> — stronger into the peak, buffered in the sell-off.</p></div>
+  </div>
+</section>
+
+<!-- ============ 7. REGIME & CURRENT CONDITIONS ============ -->
+<section>
+  <h2>07 · Regime fit & current conditions</h2>
+  <h3>Built for late-cycle, wrong for early-cycle</h3>
+  <p class="lead">The 6.9x convex implementation outperformed equities materially in late-cycle rallies (path delta compounding + spot-up/vol-up vega) but lagged early-cycle rebounds, where delta starts too low after a bear market and the post-crisis vol reset hurts vega. Economically, the strategy behaves like a trend follower: delta scales up as spot rises above its rolling average, down as it falls below.</p>
+  <div class="grid g3">
+    <div class="card"><h4>Vol backdrop</h4><p>2y implied vol is rich vs recent history (90th percentile over 3y) but modest vs the long sample (40th since 1996). Implied correlation sits at all-time lows — index vol is being suppressed by dispersion.</p></div>
+    <div class="card"><h4>Funding headwind</h4><p>Forward funding spreads have widened, especially at longer maturities, raising the cost of synthetic equity. Partly recoverable via the IG cash leg; rate and dividend risk are hedgeable with swap overlays.</p></div>
+    <div class="card"><h4>Dividends</h4><p>Market-implied S&P dividend yield of ~1.2% over 2y is near historical lows — a small give-up for call holders. Risks two-sided: IPO dilution vs potential hyperscaler initiations (unlikely near term given capex priority).</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>The CB parallel</h4><p style="max-width:900px">GS's framing lands close to home: long-dated calls + a higher-carry credit leg replicate the convertible profile — positive convexity, credit carry, long vega, trend-like delta. The note is effectively a systematic, index-level case for the same asymmetry BGCB harvests bottom-up in single names, with the added benefits of issuer selection, richer carry and discount capture that a listed-options replication can't source.</p></div>
+</section>
+
+<footer>
+  Recap & lab built from: Goldman Sachs Global Investment Research, "GOAL Risk Keeper — Considering all (long-dated) options: how to stay invested", 16 Jul 2026 (pp. 1–9 + appendix tables). Backtest statistics as published by GS; scenario engine is an independent Black-Scholes approximation for illustration. Internal use only — not investment advice, not for redistribution.
+</footer>
+</div>
+
+<script>
+/* ---------- shared chart config ---------- */
+Chart.defaults.font.family="'IBM Plex Mono',monospace";
+Chart.defaults.font.size=11;
+Chart.defaults.color="#5c6672";
+Chart.defaults.borderColor="#e3ded2";
+const AMBER="#b57917",GREEN="#1e8e5a",RED="#c93c34",BLUE="#2f6fce",PURPLE="#7a4fd0",DIM="#a8b0ba",GRID="#eee9dd";
+
+/* ================= 02 DECOMPOSITION (stylised) ================= */
+/* qualitative magnitudes consistent with the report narrative */
+const DEC={
+ "3m":{ "50":[9.5,0.6,0.3,-4.5,-0.6], "25":[9.5,1.2,0.6,-8.5,-0.9]},
+ "1y":{ "50":[9.5,1.6,0.8,-2.6,-1.0], "25":[9.5,2.6,1.4,-4.6,-1.4]},
+ "2y":{ "50":[9.5,2.2,1.2,-1.6,-1.5], "25":[9.5,3.6,2.0,-2.8,-2.0]},
+ "3y":{ "50":[9.5,2.5,1.4,-1.2,-1.9], "25":[9.5,4.0,2.4,-2.2,-2.6]},
+ "5y":{ "50":[9.5,2.7,1.6,-0.9,-2.6], "25":[9.5,4.3,2.8,-1.7,-3.4]}
+};
+const DECTXT={
+ "3m":"Short-dated calls sit in the fast-decay zone: option carry is a heavy drag that path delta and vega can't offset. Net excess returns were negative for 3m 25Δ since 1996.",
+ "1y":"1y calls are reactive to the upside but carry remains punitive through the cycle — GS flags them as too expensive to hold structurally.",
+ "2y":"The sweet spot. Path delta (~1/3 of strategy vol) and vega are large and positive on average, carry drag is manageable, and funding — while a cost — adds little volatility. 2y 25Δ captures most of the convexity at the best price.",
+ "3y":"3y 25Δ is the co-winner with 2y: slightly more convexity, slightly more funding drag. GS ranks 2y–3y 25Δ (rolled 1y early) as the best carry/convexity trade-off.",
+ "5y":"Very long expiries maximise path delta and vega but funding costs bite hardest here — spreads have widened most at long maturities — and drawdowns deepen again."
+};
+let decE="2y",decM="25";
+const decompChart=new Chart(document.getElementById('decompChart'),{
+ type:'bar',
+ data:{labels:["Starting Δ","Path Δ","Vega","Option carry","Funding"],
+  datasets:[{data:DEC[decE][decM],backgroundColor:c=>c.raw>=0?AMBER:RED,borderRadius:4}]},
+ options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>0?"+":"")+c.raw.toFixed(1)+"pp (stylised)"}}},
+  scales:{y:{title:{display:true,text:"contribution, pp y/y (stylised)"},grid:{color:GRID}},x:{grid:{display:false}}}}
+});
+function refreshDec(){
+ decompChart.data.datasets[0].data=DEC[decE][decM];
+ decompChart.update();
+ document.getElementById('decompTitle').textContent=`Contribution profile — ${decE} ${decM}Δ (stylised)`;
+ document.getElementById('decompText').innerHTML=`<span class="tag">${decE} · ${decM}Δ</span><p style="font-size:14px;color:var(--dim)">${DECTXT[decE]}</p>
+ <p style="margin-top:12px;font-size:12.5px;color:var(--faint)">Constants across implementations: starting delta drives most of the absolute return; the other four decide the performance <i>vs</i> owning the index. Option carry, while negative on average, is countercyclical — it pays in sell-offs and dampens strategy vol.</p>`;
+}
+document.getElementById('segExp').addEventListener('click',e=>{if(!e.target.dataset.e)return;decE=e.target.dataset.e;[...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target));refreshDec();});
+document.getElementById('segMon').addEventListener('click',e=>{if(!e.target.dataset.m)return;decM=e.target.dataset.m;[...e.currentTarget.children].forEach(b=>b.classList.toggle('on',b===e.target));refreshDec();});
+refreshDec();
+
+/* ================= 03 STRATEGY LAB (Exhibit 70/71 data) ================= */
+const LAB=[
+ {id:"spx", name:"S&P 500 (benchmark)",mult:"—",avg:"—",tr:10.6,er:8.1,vol:19,mdd:-55,c5:-24,c95:26,bench:true},
+ {id:"3m50",name:"3m 50Δ · roll at expiry",mult:"2.0x",avg:"110%",tr:4.9,er:2.5,vol:16,mdd:-63,c5:-18,c95:24},
+ {id:"3m25",name:"3m 25Δ · roll at expiry",mult:"4.0x",avg:"110%",tr:1.9,er:-0.4,vol:16,mdd:-69,c5:-15,c95:23},
+ {id:"1y50",name:"1y 50Δ · roll at expiry",mult:"2.0x",avg:"118%",tr:9.4,er:6.9,vol:17,mdd:-41,c5:-15,c95:27},
+ {id:"1y25",name:"1y 25Δ · roll at expiry",mult:"4.0x",avg:"127%",tr:7.4,er:4.9,vol:18,mdd:-44,c5:-15,c95:33},
+ {id:"2y50",name:"2y 50Δ · roll at expiry",mult:"2.0x",avg:"120%",tr:10.8,er:8.3,vol:19,mdd:-38,c5:-18,c95:29},
+ {id:"2y25",name:"2y 25Δ · roll at expiry",mult:"4.0x",avg:"137%",tr:10.2,er:7.7,vol:21,mdd:-37,c5:-18,c95:38},
+ {id:"2y25r1",name:"2y 25Δ · roll after 1y ★ GS preferred",mult:"4.0x",avg:"115%",tr:9.9,er:7.4,vol:18,mdd:-40,c5:-14,c95:32,pref:true},
+ {id:"3y50",name:"3y 50Δ · roll at expiry",mult:"2.0x",avg:"119%",tr:11.2,er:8.7,vol:20,mdd:-42,c5:-19,c95:30},
+ {id:"3y25",name:"3y 25Δ · roll at expiry",mult:"4.0x",avg:"142%",tr:11.4,er:8.8,vol:23,mdd:-41,c5:-21,c95:40},
+ {id:"4y25",name:"4y 25Δ · roll at expiry",mult:"4.0x",avg:"143%",tr:12.7,er:10.2,vol:24,mdd:-43,c5:-23,c95:41},
+ {id:"5y25",name:"5y 25Δ · roll at expiry",mult:"4.0x",avg:"139%",tr:12.6,er:10.0,vol:25,mdd:-51,c5:-25,c95:42},
+ {id:"conv",name:"2y 25Δ · roll after 1y · convex",mult:"6.9x",avg:"281%",tr:13.7,er:11.1,vol:29,mdd:-63,c5:-22,c95:54}
+];
+let labSel="2y25r1";
+const tbody=document.querySelector('#labTable tbody');
+function fmt(v,pct=true){return (v>0?"+":"")+v.toFixed(1)+(pct?"%":"")}
+function buildTable(){
+ tbody.innerHTML="";
+ LAB.forEach(r=>{
+  const tr=document.createElement('tr');
+  if(r.bench)tr.classList.add('bench');
+  if(r.id===labSel)tr.classList.add('hl');
+  tr.style.cursor="pointer";
+  tr.innerHTML=`<td>${r.name}</td><td>${r.mult}</td><td>${r.avg}</td>
+   <td class="${r.tr>=LAB[0].tr?'pos':''}">${r.tr.toFixed(1)}%</td>
+   <td class="${r.er>=0?'':'neg'}">${fmt(r.er)}</td>
+   <td>${r.vol}%</td>
+   <td class="${r.mdd>LAB[0].mdd?'pos':'neg'}">${r.mdd}%</td>
+   <td class="neg">${r.c5}%</td><td class="pos">+${r.c95}%</td>`;
+  tr.onclick=()=>{labSel=r.id;buildTable();updateBar();scatter.update();};
+  tbody.appendChild(tr);
+ });
+}
+buildTable();
+const scatter=new Chart(document.getElementById('scatterChart'),{
+ type:'scatter',
+ data:{datasets:[{
+  data:LAB.map(r=>({x:r.vol,y:r.tr,l:r.name,id:r.id})),
+  pointRadius:c=>c.raw.id===labSel?8:5,
+  pointBackgroundColor:c=>c.raw.id==="spx"?BLUE:(c.raw.id===labSel?AMBER:(c.raw.id==="conv"?PURPLE:DIM)),
+ }]},
+ options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.l}: ${c.raw.y.toFixed(1)}% ret / ${c.raw.x}% vol`}}},
+  scales:{x:{title:{display:true,text:"volatility"},grid:{color:GRID},ticks:{callback:v=>v+"%"}},
+          y:{title:{display:true,text:"total return p.a."},grid:{color:GRID},ticks:{callback:v=>v+"%"}}}}
+});
+const barChart=new Chart(document.getElementById('barChart'),{
+ type:'bar',
+ data:{labels:["Total ret","Vol","Max DD","5% CVaR 6m","95% CVaR 6m"],datasets:[]},
+ options:{plugins:{legend:{labels:{boxWidth:10}}},
+  scales:{y:{grid:{color:GRID},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}
+});
+function updateBar(){
+ const s=LAB.find(r=>r.id===labSel),b=LAB[0];
+ barChart.data.datasets=[
+  {label:s.name,data:[s.tr,s.vol,s.mdd,s.c5,s.c95],backgroundColor:AMBER,borderRadius:4},
+  {label:"S&P 500",data:[b.tr,b.vol,b.mdd,b.c5,b.c95],backgroundColor:"rgba(47,111,206,.55)",borderRadius:4}];
+ barChart.update();
+}
+updateBar();
+
+/* ================= 05 SCENARIO SIMULATOR ================= */
+function ncdf(x){const t=1/(1+0.2316419*Math.abs(x));
+ const d=0.3989423*Math.exp(-x*x/2);
+ let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+ return x>0?1-p:p;}
+function bs(S,K,T,v,r,q){
+ if(T<=0)return Math.max(S-K,0);
+ const d1=(Math.log(S/K)+(r-q+v*v/2)*T)/(v*Math.sqrt(T));
+ return S*Math.exp(-q*T)*ncdf(d1)-K*Math.exp(-r*T)*ncdf(d1-v*Math.sqrt(T));}
+function delta(S,K,T,v,r,q){
+ const d1=(Math.log(S/K)+(r-q+v*v/2)*T)/(v*Math.sqrt(T));
+ return Math.exp(-q*T)*ncdf(d1);}
+const R=0.04,Q=0.012,D1_25=-0.67449;
+function strike25(S,v,T){ /* solve N(d1)=0.25 -> d1 known */
+ return S*Math.exp(-(D1_25*v*Math.sqrt(T)-(R-Q+v*v/2)*T));}
+
+const el=id=>document.getElementById(id);
+const simChart=new Chart(document.getElementById('simChart'),{
+ type:'line',
+ data:{labels:[],datasets:[
+  {label:"N× 2y 25Δ calls + cash",data:[],borderColor:AMBER,backgroundColor:"rgba(181,121,23,.07)",fill:true,pointRadius:0,borderWidth:2,tension:.25},
+  {label:"S&P 500 total return",data:[],borderColor:BLUE,pointRadius:0,borderWidth:1.6,borderDash:[5,4],tension:0},
+  {label:"Your scenario",data:[],pointRadius:7,pointBackgroundColor:GREEN,showLine:false}
+ ]},
+ options:{plugins:{legend:{labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+(c.parsed.y>0?"+":"")+c.parsed.y.toFixed(1)+"%"}}},
+  scales:{x:{title:{display:true,text:"S&P 500 1y price return"},grid:{color:GRID}},
+          y:{title:{display:true,text:"1y P&L on capital"},grid:{color:GRID},ticks:{callback:v=>v+"%"}}}}
+});
+function runSim(){
+ const N=+el('sMult').value, v0=+el('sVol').value/100, ret=+el('sRet').value/100, dv=+el('sDV').value/100;
+ el('vMult').textContent=N.toFixed(1)+"x";
+ el('vVol').textContent=(v0*100).toFixed(0)+"%";
+ el('vRet').textContent=(ret>=0?"+":"")+(ret*100).toFixed(0)+"%";
+ el('vDV').textContent=(dv>=0?"+":"")+(dv*100).toFixed(1);
+ const S0=100,T0=2,K=strike25(S0,v0,T0),C0=bs(S0,K,T0,v0,R,Q);
+ const cash=100-N*C0;
+ const labels=[],strat=[],eq=[];
+ for(let r=-40;r<=40;r+=2){
+  const S1=S0*(1+r/100), v1=Math.max(0.05,v0+dv);
+  const val=N*bs(S1,K,1,v1,R,Q)+cash*Math.exp(R);
+  labels.push((r>0?"+":"")+r+"%");
+  strat.push(val-100);
+  eq.push(r+Q*100);
+ }
+ const S1=S0*(1+ret), v1=Math.max(0.05,v0+dv);
+ const pnl=N*bs(S1,K,1,v1,R,Q)+cash*Math.exp(R)-100;
+ const eqPnl=ret*100+Q*100;
+ const d0=N*delta(S0,K,T0,v0,R,Q)*100, d1=N*delta(S1,K,1,v1,R,Q)*100;
+ simChart.data.labels=labels;
+ simChart.data.datasets[0].data=strat;
+ simChart.data.datasets[1].data=eq;
+ simChart.data.datasets[2].data=labels.map((l,i)=>{
+   const r=-40+i*2; return r===Math.round(ret*100/2)*2?pnl:null;});
+ simChart.update();
+ const dcol=v=>v>=0?GREEN:RED;
+ el('simStats').innerHTML=`
+  <div class="stat"><div class="l">Strategy P&L</div><div class="v" style="color:${dcol(pnl)}">${(pnl>0?"+":"")+pnl.toFixed(1)}%</div></div>
+  <div class="stat"><div class="l">S&P 500 TR</div><div class="v" style="color:${dcol(eqPnl)}">${(eqPnl>0?"+":"")+eqPnl.toFixed(1)}%</div></div>
+  <div class="stat"><div class="l">Out/under-performance</div><div class="v" style="color:${dcol(pnl-eqPnl)}">${(pnl-eqPnl>0?"+":"")+(pnl-eqPnl).toFixed(1)}pp</div></div>
+  <div class="stat"><div class="l">Premium outlay</div><div class="v" style="color:var(--amber)">${(N*C0).toFixed(1)}%</div></div>
+  <div class="stat"><div class="l">Delta start → 1y</div><div class="v" style="color:var(--txt)">${d0.toFixed(0)} → ${d1.toFixed(0)}%</div></div>`;
+}
+['sMult','sVol','sRet','sDV'].forEach(id=>el(id).addEventListener('input',runSim));
+runSim();
+</script>
+</body>
+</html>
